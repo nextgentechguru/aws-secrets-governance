@@ -26,26 +26,26 @@ provider "aws" {
 
 # Deploy tagging enforcement module
 module "tagging" {
-  source = "../../modules/tagging"
+  source = "../../terraform/modules/tagging"
 }
 
 # Deploy detection module
 module "detection" {
-  source = "../../modules/detection"
+  source = "../../terraform/modules/detection"
 
   unused_threshold_days = var.unused_threshold_days
 }
 
 # Deploy remediation module
 module "remediation" {
-  source = "../../modules/remediation"
+  source = "../../terraform/modules/remediation"
 
   prod_recovery_window_days = var.prod_recovery_window_days
 }
 
 # Deploy governance module
 module "governance" {
-  source = "../../modules/governance"
+  source = "../../terraform/modules/governance"
 
   remediation_role_arn = module.remediation.role_arn
   notification_email   = var.notification_email
