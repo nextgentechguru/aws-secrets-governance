@@ -1,5 +1,11 @@
 # Variables for AWS Secrets Governance
 
+variable "aws_region" {
+  description = "AWS region to deploy resources"
+  type        = string
+  default     = "us-east-1"
+}
+
 variable "unused_threshold_days" {
   description = "Number of days of inactivity before a secret is flagged as unused"
   type        = number
