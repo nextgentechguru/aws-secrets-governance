@@ -1,0 +1,22 @@
+# Code Owners - Automatically request reviews from these users/teams
+
+# Global owners - own everything unless a later match takes precedence
+* @nextgentechguru
+
+# CDK Python code
+/cdk/ @nextgentechguru
+
+# Terraform modules
+/terraform/ @nextgentechguru
+
+# Documentation
+/docs/ @nextgentechguru
+*.md @nextgentechguru
+
+# CI/CD workflows
+/.github/ @nextgentechguru
+
+# Security-critical files
+SECURITY.md @nextgentechguru
+/cdk/stacks/tagging_enforcement.py @nextgentechguru
+/terraform/modules/tagging/ @nextgentechguru
