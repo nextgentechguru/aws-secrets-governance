@@ -26,7 +26,8 @@ class DetectionStack(Stack):
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        unused_threshold = config.get("unused_threshold_days", 90)
+        cfg = config  # Rename to avoid shadowing aws_config module
+        unused_threshold = cfg.get("unused_threshold_days", 90)
 
         # IMPORTANT: This stack assumes AWS Config is already enabled in your account
         # AWS Config Recorder and Delivery Channel must be configured before deploying this stack
