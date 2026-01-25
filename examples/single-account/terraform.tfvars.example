@@ -1,0 +1,16 @@
+# Example Terraform Variables
+# Copy this file to terraform.tfvars and customize for your environment
+
+# AWS Region
+aws_region = "us-east-1"
+
+# Detection threshold - secrets unused for this many days will be flagged
+unused_threshold_days = 90
+
+# Production secret recovery window
+# Deleted prod secrets can be restored within this period
+prod_recovery_window_days = 30
+
+# Email for compliance notifications
+# Set to empty string "" to disable SNS notifications
+notification_email = "platform-team@example.com"
