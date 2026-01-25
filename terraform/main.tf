@@ -14,6 +14,7 @@ terraform {
 provider "aws" {
   # Configure AWS provider with your region
   # You can override this via AWS_REGION environment variable or terraform.tfvars
+  region = var.aws_region
 
   default_tags {
     tags = {
