@@ -128,8 +128,7 @@ class GovernanceStack(Stack):
                         "SecretId": events.EventField.from_path("$.detail.resourceId"),
                         "AutomationAssumeRole": [remediation_role.role_arn]
                     }
-                },
-                role=eventbridge_role
+                }
             )
         )
 
