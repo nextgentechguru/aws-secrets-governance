@@ -1,0 +1,208 @@
+name: CI - Code Validation
+
+on:
+  pull_request:
+    branches: [ main, master ]
+  push:
+    branches: [ main, master ]
+
+jobs:
+  # Job 1: Validate CDK Code
+  cdk-validation:
+    name: CDK Synth (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./cdk
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Node.js (for CDK CLI)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install AWS CDK CLI
+        run: npm install -g aws-cdk
+
+      - name: CDK Synth (validates templates)
+        run: cdk synth --all --no-version-reporting
+        env:
+          # No AWS credentials needed for synth
+          CDK_DEFAULT_ACCOUNT: '123456789012'
+          CDK_DEFAULT_REGION: 'us-east-1'
+
+      - name: Upload CDK templates as artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cdk-templates
+          path: cdk/cdk.out/*.template.json
+          retention-days: 5
+
+  # Job 2: Validate Terraform Code
+  terraform-validation:
+    name: Terraform Validate
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        directory:
+          - terraform
+          - examples/single-account
+          - examples/multi-account
+
+    defaults:
+      run:
+        working-directory: ./${{ matrix.directory }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.7.0'
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+        continue-on-error: true
+
+      - name: Terraform Init
+        run: terraform init -backend=false
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan (dry-run)
+        run: terraform plan -input=false
+        continue-on-error: true
+        env:
+          AWS_REGION: us-east-1
+
+  # Job 3: Security Scanning
+  security-scan:
+    name: Security Scanning
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'config'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+
+      - name: Upload Trivy results to GitHub Security
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      - name: Scan for hardcoded secrets
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ${{ github.event.repository.default_branch }}
+          head: HEAD
+
+  # Job 4: Python Code Quality
+  python-quality:
+    name: Python Code Quality
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install linting tools
+        run: |
+          pip install flake8 pylint black isort mypy
+
+      - name: Run Black (formatting check)
+        run: black --check cdk/
+        continue-on-error: true
+
+      - name: Run isort (import sorting check)
+        run: isort --check-only cdk/
+        continue-on-error: true
+
+      - name: Run Flake8 (style guide)
+        run: flake8 cdk/ --max-line-length=120 --extend-ignore=E203,W503
+        continue-on-error: true
+
+      - name: Compile Python files
+        run: python -m compileall cdk/
+
+  # Job 5: Markdown/Documentation Linting
+  docs-validation:
+    name: Documentation Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Lint Markdown files
+        uses: DavidAnson/markdownlint-cli2-action@v15
+        with:
+          globs: |
+            **/*.md
+            !**/node_modules/**
+            !**/.venv/**
+
+      - name: Check for broken links
+        uses: lycheeverse/lychee-action@v1
+        with:
+          args: --verbose --no-progress '**/*.md' '**/*.html'
+          fail: true
+        continue-on-error: true
+
+  # Job 6: Cost Estimation (Optional)
+  cost-estimation:
+    name: AWS Cost Estimation
+    runs-on: ubuntu-latest
+    needs: [cdk-validation, terraform-validation]
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Infracost
+        uses: infracost/actions/setup@v3
+        with:
+          api-key: ${{ secrets.INFRACOST_API_KEY }}
+
+      - name: Download CDK templates
+        uses: actions/download-artifact@v4
+        with:
+          name: cdk-templates
+          path: cdk-templates/
+
+      - name: Generate cost estimate comment
+        run: |
+          echo "💰 Cost estimation requires Infracost API key" >> $GITHUB_STEP_SUMMARY
+          echo "Set INFRACOST_API_KEY secret to enable cost estimates" >> $GITHUB_STEP_SUMMARY
+        continue-on-error: true
