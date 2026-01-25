@@ -1,17 +1,9 @@
 # Root Terraform Configuration
 # AWS Secrets Governance - Main deployment
 
-terraform {
-  required_version = ">= 1.0"
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
-    }
-  }
-}
 
 provider "aws" {
+  region = var.aws_region
   # Configure AWS provider with your region
   # You can override this via AWS_REGION environment variable or terraform.tfvars
 
