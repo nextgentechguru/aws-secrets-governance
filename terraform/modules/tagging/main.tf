@@ -67,9 +67,9 @@ resource "aws_iam_policy" "secrets_tagging_enforcement" {
   })
 
   tags = {
-    Name        = "SecretsTaggingEnforcement"
-    ManagedBy   = "Terraform"
-    Purpose     = "Enforce required tags on secrets"
+    Name      = "SecretsTaggingEnforcement"
+    ManagedBy = "Terraform"
+    Purpose   = "Enforce required tags on secrets"
   }
 }
 

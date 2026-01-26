@@ -53,8 +53,8 @@ output "sns_topic_arn" {
 output "configuration_summary" {
   description = "Summary of the deployed configuration"
   value = {
-    unused_threshold_days      = var.unused_threshold_days
-    prod_recovery_window_days  = var.prod_recovery_window_days
-    notifications_enabled      = var.notification_email != ""
+    unused_threshold_days     = var.unused_threshold_days
+    prod_recovery_window_days = var.prod_recovery_window_days
+    notifications_enabled     = var.notification_email != ""
   }
 }
