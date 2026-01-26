@@ -14,7 +14,7 @@ jobs:
     name: CDK Validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -25,7 +25,7 @@ jobs:
     name: Terraform Validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Check Terraform files exist
         run: ls terraform/*.tf && echo "Terraform files OK"
 
@@ -33,7 +33,7 @@ jobs:
     name: Security Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Check for common secrets
         run: |
           ! grep -r "AKIA" . --exclude-dir=.git --exclude-dir=.venv --exclude=ci.yml || exit 1

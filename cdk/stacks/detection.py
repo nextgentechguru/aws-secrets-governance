@@ -4,7 +4,7 @@ Creates AWS Config rule to detect unused secrets.
 """
 from aws_cdk import (
     Stack,
-    aws_config as config,
+    aws_config,
     CfnOutput,
 )
 from constructs import Construct
@@ -34,16 +34,16 @@ class DetectionStack(Stack):
 
         # Create AWS Config managed rule for detecting unused secrets
         # This rule uses the AWS-managed rule identifier for Secrets Manager
-        unused_secrets_rule = config.CfnConfigRule(
+        unused_secrets_rule = aws_config.CfnConfigRule(
             self,
             "UnusedSecretsRule",
             config_rule_name="secretsmanager-secret-unused",
             description=f"Detects secrets that have not been accessed for {unused_threshold} days",
-            source=config.CfnConfigRule.SourceProperty(
+            source=aws_config.CfnConfigRule.SourceProperty(
                 owner="AWS",
                 source_identifier="SECRETSMANAGER_SECRET_UNUSED"
             ),
-            scope=config.CfnConfigRule.ScopeProperty(
+            scope=aws_config.CfnConfigRule.ScopeProperty(
                 compliance_resource_types=["AWS::SecretsManager::Secret"]
             ),
             input_parameters={
