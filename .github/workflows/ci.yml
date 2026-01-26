@@ -11,30 +11,75 @@ on:
 
 jobs:
   cdk-validation:
-    name: CDK Validation
+    name: CDK Synth (Python)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./cdk
+
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v5
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Check Python syntax
-        run: python -m py_compile cdk/app.py cdk/stacks/*.py
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Node.js (for CDK CLI)
+        uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+
+      - name: Install AWS CDK CLI
+        run: npm install -g aws-cdk
+
+      - name: CDK Synth (validates templates)
+        run: cdk synth --all --no-version-reporting
+        env:
+          CDK_DEFAULT_ACCOUNT: '123456789012'
+          CDK_DEFAULT_REGION: 'us-east-1'
 
   terraform-validation:
-    name: Terraform Validation
+    name: Terraform Validate
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        directory:
+          - terraform
+          - examples/single-account
+          - examples/multi-account
+
+    defaults:
+      run:
+        working-directory: ./${{ matrix.directory }}
+
     steps:
-      - uses: actions/checkout@v6
-      - name: Check Terraform files exist
-        run: ls terraform/*.tf && echo "Terraform files OK"
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.7.0'
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
 
   security-scan:
     name: Security Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - name: Check for common secrets
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Check for AWS credentials
         run: |
           ! grep -r "AKIA" . --exclude-dir=.git --exclude-dir=.venv --exclude=ci.yml || exit 1
           echo "No AWS keys found"
